@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Definite Integration Calculator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.8.0/math.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --background: #f8fafc;
+            --panel: #ffffff;
+            --text: #1e293b;
+            --border: #e2e8f0;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--background);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        .calculator-container {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 24px;
+            background: var(--panel);
+            width: 100%;
+            max-width: 1200px;
+            height: 650px;
+            padding: 24px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+        }
+
+        .control-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            border-right: 1px solid var(--border);
+            padding-right: 24px;
+            overflow-y: auto;
+        }
+
+        h2 {
+            margin: 0 0 10px 0;
+            font-size: 1.5rem;
+            color: #0f172a;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #475569;
+        }
+
+        input[type="text"] {
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-family: "Courier New", Courier, monospace;
+            background: #f1f5f9;
+            transition: all 0.2s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: #fff;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+        }
+
+        .slider-box {
+            background: #f8fafc;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            font-family: monospace;
+            font-size: 1rem;
+            margin-bottom: 6px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            margin: 8px 0;
+        }
+
+        .result-box {
+            margin-top: auto;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .result-formula {
+            font-size: 1.2rem;
+            font-family: "Times New Roman", Times, serif;
+            font-style: italic;
+            margin-bottom: 8px;
+            color: #1e40af;
+        }
+
+        .result-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #1d4ed8;
+            font-family: monospace;
+        }
+
+        .graph-panel {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        .error-message {
+            color: #dc2626;
+            font-size: 0.85rem;
+            margin-top: 4px;
+            display: none;
+        }
+
+        @media (max-width: 900px) {
+            .calculator-container {
+                grid-template-columns: 1fr;
+                height: auto;
+            }
+            .control-panel {
+                border-right: none;
+                padding-right: 0;
+            }
+            .graph-panel {
+                height: 400px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="calculator-container">
+        <div class="control-panel">
+            <div>
+                <h2>Integration Visualizer</h2>
+                <p style="color:#64748b; font-size:0.9rem; margin:0 0 15px 0;">Define $f(x)$ and drag bounds to compute definite integration area.</p>
+            </div>
+
+            <div class="input-group">
+                <label for="function-input">f(x) =</label>
+                <input type="text" id="function-input" value="x^2 - 1" placeholder="e.g., x^2 - 1, sin(x), etc.">
+                <div class="error-message" id="error-msg">Invalid mathematical expression.</div>
+            </div>
+
+            <div class="input-group">
+                <div class="slider-box">
+                    <div class="slider-header">
+                        <span>Lower Limit (a)</span>
+                        <span id="lbl-a">a = -1</span>
+                    </div>
+                    <input type="range" id="slider-a" min="-5" max="5" step="0.1" value="-1">
+                </div>
+            </div>
+
+            <div class="input-group">
+                <div class="slider-box">
+                    <div class="slider-header">
+                        <span>Upper Limit (b)</span>
+                        <span id="lbl-b">b = 2</span>
+                    </div>
+                    <input type="range" id="slider-b" min="-5" max="5" step="0.1" value="2">
+                </div>
+            </div>
+
+            <div class="result-box">
+                <div class="result-formula">∫<sub>a</sub><sup>b</sup> f(x) dx =</div>
+                <div class="result-value" id="result-display">0.0000</div>
+            </div>
+        </div>
+
+        <div class="graph-panel">
+            <canvas id="graphCanvas"></canvas>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const funcInput = document.getElementById('function-input');
+        const sliderA = document.getElementById('slider-a');
+        const sliderB = document.getElementById('slider-b');
+        const lblA = document.getElementById('lbl-a');
+        const lblB = document.getElementById('lbl-b');
+        const resultDisplay = document.getElementById('result-display');
+        const errorMsg = document.getElementById('error-msg');
+        const ctx = document.getElementById('graphCanvas').getContext('2d');
+
+        let chart;
+        
+        // Configuration parameters for the graph domain view
+        const xMin = -5;
+        const xMax = 5;
+        const steps = 150; // Resolution of structural lines
+
+        // Safe evaluation helper function
+        function evaluateFunction(expr, xVal) {
+            try {
+                // Compile using MathJS to prevent arbitrary execution vulnerabilities
+                const compiled = math.compile(expr);
+                return compiled.evaluate({ x: xVal });
+            } catch (e) {
+                return null;
+            }
+        }
+
+        // Numerical Integration using Simpson's Rule
+        function simpsonsRule(expr, a, b, n = 200) {
+            if (a === b) return 0;
+            if (a > b) return -simpsonsRule(expr, b, a, n); // Standard directional behavior
+
+            const h = (b - a) / n;
+            let sum = evaluateFunction(expr, a) + evaluateFunction(expr, b);
+
+            for (let i = 1; i < n; i++) {
+                const x = a + i * h;
+                const val = evaluateFunction(expr, x);
+                if (val === null || isNaN(val)) return NaN;
+                sum += (i % 2 === 0 ? 2 : 4) * val;
+            }
+            return (h / 3) * sum;
+        }
+
+        // Build array sets for data pipelines inside ChartJS
+        function generateData() {
+            const expr = funcInput.value;
+            const a = parseFloat(sliderA.value);
+            const b = parseFloat(sliderB.value);
+
+            // Test compilation stability early
+            try {
+                math.compile(expr);
+                errorMsg.style.display = 'none';
+            } catch (err) {
+                errorMsg.style.display = 'block';
+                return null;
+            }
+
+            const mainLineData = [];
+            const shadedData = [];
+
+            const stepSize = (xMax - xMin) / steps;
+            
+            // Track clean minimum/maximum bounds for dynamic scaling adjustments
+            const lowerBound = Math.min(a, b);
+            const upperBound = Math.max(a, b);
+
+            for (let i = 0; i <= steps; i++) {
+                const x = xMin + i * stepSize;
+                const y = evaluateFunction(expr, x);
+
+                if (y !== null && !isNaN(y) && isFinite(y)) {
+                    mainLineData.push({ x: x, y: y });
+
+                    // Populate shaded area if within active limit tracking ranges
+                    if (x >= lowerBound && x <= upperBound) {
+                        shadedData.push({ x: x, y: y });
+                    }
+                }
+            }
+
+            // Calculate precise continuous integral value
+            const integralValue = simpsonsRule(expr, a, b);
+            
+            return {
+                mainLineData,
+                shadedData,
+                integralValue
+            };
+        }
+
+        function updateGraph() {
+            const dataPayload = generateData();
+            if (!dataPayload) return;
+
+            const a = parseFloat(sliderA.value);
+            const b = parseFloat(sliderB.value);
+
+            // Update user UI parameters
+            lblA.innerText = `a = ${a.toFixed(1)}`;
+            lblB.innerText = `b = ${b.toFixed(1)}`;
+            
+            if (isNaN(dataPayload.integralValue)) {
+                resultDisplay.innerText = "Undefined";
+            } else {
+                resultDisplay.innerText = dataPayload.integralValue.toFixed(4);
+            }
+
+            // Update structural configuration sets directly if graph initialized
+            if (chart) {
+                chart.data.datasets[0].data = dataPayload.mainLineData;
+                chart.data.datasets[1].data = dataPayload.shadedData;
+                chart.update('none'); // Animate frames seamlessly without jump stutter
+            } else {
+                // Initialize the master structural wrapper graph
+                chart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        datasets: [
+                            {
+                                label: 'f(x)',
+                                data: dataPayload.mainLineData,
+                                borderColor: '#2563eb',
+                                borderWidth: 3,
+                                pointRadius: 0,
+                                fill: false,
+                                order: 1
+                            },
+                            {
+                                label: 'Bounded Definite Area',
+                                data: dataPayload.shadedData,
+                                backgroundColor: 'rgba(37, 99, 235, 0.25)',
+                                borderColor: 'transparent',
+                                pointRadius: 0,
+                                fill: 'origin', // Shades area exactly to zero baseline axis
+                                order: 2
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: {
+                                type: 'linear',
+                                position: 'center',
+                                min: xMin,
+                                max: xMax,
+                                grid: { color: '#e2e8f0' },
+                                title: { display: true, text: 'X' }
+                            },
+                            y: {
+                                type: 'linear',
+                                position: 'center',
+                                grid: { color: '#e2e8f0' },
+                                title: { display: true, text: 'Y' }
+                            }
+                        },
+                        plugins: {
+                            legend: { display: false }
+                        }
+                    }
+                });
+            }
+        }
+
+        // Live interaction event triggers
+        funcInput.addEventListener('input', updateGraph);
+        sliderA.addEventListener('input', updateGraph);
+        sliderB.addEventListener('input', updateGraph);
+
+        // Initial launch configuration bootup call
+        updateGraph();
+    </script>
+</body>
+</html>
